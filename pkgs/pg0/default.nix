@@ -31,19 +31,19 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "pg0";
-  version = "0.17.0";
+  version = "0.18.1";
 
   src = fetchFromGitHub {
     owner = "vectorize-io";
     repo = "pg0";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-n91zU5ww1EF16X47cGYaHkMUCiGVQQ1TCd9wxeZEY+o=";
+    hash = "sha256-sgwgj9Wd4HqEToabWRDjbMc/RtOUaDO7QveuF8Jyu2U=";
   };
 
   cargoDeps = rustPlatform.fetchCargoVendor {
     inherit (finalAttrs) src;
     name = "pg0-${finalAttrs.version}";
-    hash = "sha256-TPadP8I8N7R1kUZSSvKWdsK0ABt+2P1xa2/auMNOaEo=";
+    hash = "sha256-12VybnXDLcRxuTm5xQLl/1F0lILoy8qvVLYuykMO1DM=";
   };
 
   nativeBuildInputs = [
@@ -54,8 +54,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildInputs = [ zstd ];
 
   postPatch = ''
+    sed -i 's/^PG_VERSION=.*/PG_VERSION=${postgresql.version}/' versions.env
     substituteInPlace versions.env \
-      --replace-fail 'PG_VERSION=18.1.0' 'PG_VERSION=${postgresql.version}' \
       --replace-fail 'PGVECTOR_VERSION=0.8.5' 'PGVECTOR_VERSION=${postgresql.pkgs.pgvector.version}'
 
     substituteInPlace src/main.rs \
@@ -84,13 +84,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     if let Ok(path) = env::var("PG0_PGVECTOR_BUNDLE") {
         println!("cargo:rustc-env=PGVECTOR_BUNDLE_PATH={}", path);
         return;
-    }' \
-      --replace-fail \
-        'fn bundle_runtime_libs(versions: &HashMap<String, String>, out_dir: &PathBuf) {' \
-        'fn bundle_runtime_libs(versions: &HashMap<String, String>, out_dir: &PathBuf) {
-    if let Ok(path) = env::var("PG0_RUNTIME_LIBS_BUNDLE") {
-        println!("cargo:rustc-env=RUNTIME_LIBS_BUNDLE_PATH={}", path);
-        return;
     }'
   '';
 
@@ -100,7 +93,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
     export PG0_POSTGRESQL_BUNDLE=$PWD/assets/empty.tar.gz
     export PG0_PGVECTOR_BUNDLE=$PWD/assets/empty.tar.gz
-    export PG0_RUNTIME_LIBS_BUNDLE=$PWD/assets/empty.tar.gz
   '';
 
   postInstall = ''
